@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf3e6">
+  <title>Ringout</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Верхняя панель: меню, номер уровня, счётчик ходов -->
+  <div id="top" class="bar hidden">
+    <button id="menu-btn" class="icon" aria-label="Menu">‹</button>
+    <div id="level-label"><b id="level-title">Level 1</b><small id="level-sub"></small></div>
+    <div id="moves-box"><b id="moves">0</b><small>moves</small></div>
+  </div>
+
+  <!-- Нижняя панель: шаг назад и начать заново -->
+  <div id="bottom" class="bar hidden">
+    <button id="undo-btn" class="round" aria-label="Undo" disabled>↶</button>
+    <button id="restart-btn" class="round" aria-label="Restart">↺</button>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+
+  <div id="menu" class="screen">
+    <a class="home" href="../">← Games</a>
+    <svg class="logo" viewBox="0 0 120 64" aria-hidden="true">
+      <path d="M44 14 A22 22 0 1 0 58 22" fill="none" stroke="#e5484d" stroke-width="7" stroke-linecap="round"/>
+      <path d="M76 50 A22 22 0 1 0 62 42" fill="none" stroke="#3b6fe0" stroke-width="7" stroke-linecap="round"/>
+      <rect x="55" y="27" width="10" height="10" rx="2" fill="#2b54b8"/>
+    </svg>
+    <h1>RINGOUT</h1>
+    <p class="hint">Rings hang on pegs and on each other. Tap a ring to turn it — whatever loses its hold falls away. Clear the board in as few moves as you can.</p>
+    <button id="play-btn">Play · <span id="play-level">1</span></button>
+    <button id="levels-btn" class="ghost">Levels</button>
+    <button id="mute" class="ghost small">🔊 Sound</button>
+  </div>
+
+  <div id="levels" class="screen hidden">
+    <h2>Levels</h2>
+    <div id="level-grid" class="scroll"></div>
+    <button id="levels-back" class="ghost small">Back</button>
+  </div>
+
+  <div id="win" class="screen hidden">
+    <h2>Clear!</h2>
+    <div id="win-stars" class="stars">★★★</div>
+    <p class="hint" id="win-text"></p>
+    <button id="next-btn">Next</button>
+    <div class="row">
+      <button id="win-retry" class="ghost small">Replay</button>
+      <button id="win-menu" class="ghost small">Menu</button>
+    </div>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/rng.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
