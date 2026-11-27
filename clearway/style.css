@@ -1,0 +1,446 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #ffffff;
+  color: #141414;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  display: block;
+}
+
+.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.instant .screen,
+.instant .bar {
+  transition: none;
+}
+
+/* ---------- Панели ---------- */
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  transition: opacity 0.25s;
+}
+
+#top {
+  top: 0;
+  padding-top: calc(env(safe-area-inset-top) + 10px);
+}
+
+#bottom {
+  bottom: 0;
+  justify-content: center;
+  gap: 28px;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
+}
+
+#level-label {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+#hearts {
+  min-width: 64px;
+  text-align: right;
+  font-size: 20px;
+  color: #e85d6a;
+  letter-spacing: 2px;
+}
+
+#hearts .lost {
+  color: #dcdcdc;
+}
+
+#hearts.hit {
+  animation: hit 0.35s;
+}
+
+@keyframes hit {
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+/* ---------- Экраны ---------- */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 24px);
+  text-align: center;
+  background: rgba(255, 255, 255, 0.94);
+  transition: opacity 0.25s;
+}
+
+#menu {
+  background: #ffffff;
+}
+
+.logo {
+  width: 96px;
+  height: 48px;
+}
+
+h1 {
+  font-size: clamp(36px, 11vw, 60px);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  margin-right: -0.12em;
+}
+
+h2 {
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.good {
+  color: #141414;
+}
+
+.bad {
+  color: #e85d6a;
+}
+
+.hint {
+  max-width: 300px;
+  line-height: 1.5;
+  color: #6b6b6b;
+}
+
+.stars {
+  font-size: 52px;
+  letter-spacing: 8px;
+  color: #f5b942;
+}
+
+.stars .off {
+  color: #e6e6e6;
+}
+
+/* ---------- Кнопки ---------- */
+button {
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  padding: 14px 40px;
+  min-width: 200px;
+  border-radius: 14px;
+  border: 2px solid #141414;
+  color: #ffffff;
+  background: #141414;
+  cursor: pointer;
+}
+
+button.ghost {
+  color: #141414;
+  background: #ffffff;
+}
+
+button.small {
+  font-size: 15px;
+  padding: 10px 20px;
+  min-width: 0;
+  border-width: 1.5px;
+}
+
+button.icon {
+  min-width: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 28px;
+  line-height: 1;
+  color: #141414;
+  border: none;
+  background: transparent;
+}
+
+button.round {
+  min-width: 0;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 24px;
+  color: #141414;
+  background: #ffffff;
+  border: 1.5px solid #e2e2e2;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+button:active {
+  transform: scale(0.95);
+}
+
+/* ---------- Выбор уровня ---------- */
+.scroll {
+  overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+#level-grid {
+  width: 100%;
+  max-width: 420px;
+  max-height: 62vh;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  padding: 4px;
+}
+
+.lvl {
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  font-size: 18px;
+  border-radius: 12px;
+  border: 1.5px solid #e2e2e2;
+  color: #141414;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.lvl small {
+  font-size: 10px;
+  color: #f5b942;
+  letter-spacing: 1px;
+}
+
+.lvl.current {
+  color: #ffffff;
+  background: #141414;
+  border-color: #141414;
+}
+
+.lvl:disabled {
+  opacity: 0.35;
+}
+
+/* ---------- Подсказки-тосты ---------- */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 92px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #141414;
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+
+/* ---------- Главы, альбом, уровень дня ---------- */
+.row {
+  display: flex;
+  gap: 12px;
+}
+
+.row button {
+  min-width: 120px;
+}
+
+.streak {
+  font-weight: 700;
+  color: #e8743b;
+  min-height: 1.2em;
+}
+
+#level-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+
+#level-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: #8a8a8a;
+}
+
+#chapter-list {
+  width: 100%;
+  max-width: 420px;
+  max-height: 66vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px;
+}
+
+.chapter {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1.5px solid #e2e2e2;
+  background: #fff;
+  color: #141414;
+  text-align: left;
+  font-size: 16px;
+}
+
+.chapter canvas {
+  width: 52px;
+  height: 52px;
+  flex: none;
+}
+
+.chapter .info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chapter .info small {
+  font-weight: 500;
+  color: #8a8a8a;
+}
+
+.chapter.current {
+  border-color: #141414;
+}
+
+.chapter:disabled {
+  opacity: 0.4;
+}
+
+#album-grid {
+  width: 100%;
+  max-width: 440px;
+  max-height: 62vh;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: 4px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #141414;
+}
+
+.tile canvas {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: #f6f6f6;
+}
+
+.tile.locked {
+  color: #b5b5b5;
+}
+
+.album-section {
+  grid-column: 1 / -1;
+  font-weight: 700;
+  margin-top: 8px;
+  text-align: left;
+}
+
+#calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 36px);
+  gap: 6px;
+  justify-content: center;
+}
+
+#calendar .dow {
+  font-size: 11px;
+  color: #9a9a9a;
+}
+
+#calendar .day {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: #141414;
+}
+
+#calendar .day.done {
+  background: #141414;
+  color: #fff;
+}
+
+#calendar .day.today {
+  box-shadow: 0 0 0 2px #e8743b;
+}
+
+#calendar .day.future {
+  color: #cfcfcf;
+}
+
+#reward-canvas {
+  width: 180px;
+  height: 180px;
+}
+
+.small-stars {
+  font-size: 32px;
+  letter-spacing: 4px;
+}
+
+/* Ссылка «← Games» в левом верхнем углу меню */
+.home {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 14px);
+  left: 14px;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #8a8a8a;
+  text-decoration: none;
+  border-radius: 999px;
+}
+.home:hover { color: #141414; }

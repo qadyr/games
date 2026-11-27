@@ -1,0 +1,155 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent; /* убираем серую вспышку при тапе */
+}
+
+html, body {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #070b1a;
+  color: #e8f0ff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  touch-action: none;          /* без скролла и зума пальцами */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+}
+
+/* Экраны меню и проигрыша */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px 16px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 45%, rgba(7, 11, 26, 0.25), rgba(7, 11, 26, 0.8));
+  transition: opacity 0.3s;
+}
+
+.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+h1 {
+  font-size: clamp(44px, 14vw, 76px);
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  margin-right: -0.22em; /* компенсируем отступ последней буквы */
+  background: linear-gradient(90deg, #6ef3ff, #b98cff, #ff7ad9);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(110, 243, 255, 0.45));
+}
+
+h2 {
+  font-size: 32px;
+  letter-spacing: 0.1em;
+  color: #ff8a8a;
+  text-shadow: 0 0 18px rgba(255, 110, 110, 0.6);
+}
+
+.hint {
+  max-width: 320px;
+  line-height: 1.6;
+  color: #aab8d8;
+}
+
+.best {
+  color: #ffd86b;
+  font-weight: 600;
+}
+
+.big {
+  font-size: 88px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 0 24px rgba(110, 243, 255, 0.6);
+}
+
+#new-record {
+  color: #ffd86b;
+  font-weight: 800;
+  font-size: 20px;
+  animation: pulse 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  from { transform: scale(1); }
+  to   { transform: scale(1.12); }
+}
+
+button {
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  padding: 14px 44px;
+  border-radius: 999px;
+  border: 2px solid #6ef3ff;
+  color: #6ef3ff;
+  background: rgba(110, 243, 255, 0.08);
+  box-shadow: 0 0 24px rgba(110, 243, 255, 0.35), inset 0 0 12px rgba(110, 243, 255, 0.2);
+  cursor: pointer;
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
+#hud {
+  position: fixed;
+  top: env(safe-area-inset-top);
+  left: 0;
+  right: 0;
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+#score {
+  font-size: 56px;
+  font-weight: 800;
+  text-shadow: 0 0 20px rgba(110, 243, 255, 0.6);
+}
+
+#mute {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 14px);
+  right: 14px;
+  z-index: 10;
+  padding: 8px 12px;
+  font-size: 18px;
+  border-width: 1px;
+  box-shadow: none;
+}
+
+/* Ссылка «← Games» в левом верхнем углу меню */
+.home {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 14px);
+  left: 14px;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.6);
+  text-decoration: none;
+  border-radius: 999px;
+}
+.home:hover { color: #ffffff; }

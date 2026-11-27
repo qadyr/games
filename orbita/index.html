@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Запрещаем зум и растягиваем игру под «чёлку» iPhone -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#070b1a">
+  <title>Orbita</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Вся игра рисуется на этом холсте -->
+  <canvas id="game"></canvas>
+
+  <!-- Счёт поверх игры -->
+  <div id="hud" class="hidden"><div id="score">0</div></div>
+  <button id="mute" aria-label="Sound">🔊</button>
+
+  <!-- Главное меню -->
+  <div id="menu" class="screen">
+    <a class="home" href="../">← Games</a>
+    <h1>ORBITA</h1>
+    <p class="hint">Tap to break away from your orbit.<br>Reach the next planet.<br>Collect stars, dodge asteroids.</p>
+    <p class="best">Best: <span id="menu-best">0</span></p>
+    <button id="play-btn">Play</button>
+  </div>
+
+  <!-- Экран проигрыша -->
+  <div id="gameover" class="screen hidden">
+    <a class="home" href="../">← Games</a>
+    <h2>Crashed</h2>
+    <p class="big" id="final-score">0</p>
+    <p id="new-record" class="hidden">New record!</p>
+    <p class="best">Best: <span id="over-best">0</span></p>
+    <button id="retry-btn">Try again</button>
+  </div>
+
+  <!-- Порядок важен: сначала помощники, потом то, что ими пользуется -->
+  <script src="js/utils.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

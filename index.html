@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Games</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="hub.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Games</h1>
+      <p>Small games. No ads, no sign-up. Just play.</p>
+    </header>
+
+    <!-- Карточки рисуются из games.js -->
+    <ul id="games" class="grid"></ul>
+  </main>
+
+  <script src="games.js"></script>
+  <script>
+    // Карточка: иконка игры (берём icon.svg из её папки), название, описание
+    const list = document.getElementById('games');
+    for (const g of GAMES) {
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <a class="card" href="${g.id}/">
+          <img src="${g.id}/icon.svg" alt="" width="72" height="72">
+          <span class="body">
+            <span class="top"><b>${g.title}</b><small>${g.tag}</small></span>
+            <span class="text">${g.text}</span>
+          </span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>`;
+      list.appendChild(li);
+    }
+
+    // Раньше в корне сайта жила Орбита как PWA — убираем её старый
+    // service worker и кэш, чтобы вместо главной не открывалась старая игра.
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations()
+        .then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+    }
+    if (window.caches) caches.keys().then((ks) => ks.forEach((k) => caches.delete(k))).catch(() => {});
+  </script>
+</body>
+</html>

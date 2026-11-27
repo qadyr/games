@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Clearway</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Верхняя панель: меню, номер уровня, сердца -->
+  <div id="top" class="bar hidden">
+    <button id="menu-btn" class="icon" aria-label="Menu">‹</button>
+    <div id="level-label"><b id="level-title">Level 1</b><small id="level-sub"></small></div>
+    <div id="hearts">♥♥♥</div>
+  </div>
+
+  <!-- Нижняя панель: заново и подсказка -->
+  <div id="bottom" class="bar hidden">
+    <button id="restart-btn" class="round" aria-label="Restart">↺</button>
+    <button id="hint-btn" class="round" aria-label="Hint">💡</button>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+
+  <div id="menu" class="screen">
+    <a class="home" href="../">← Games</a>
+    <svg class="logo" viewBox="0 0 120 60" aria-hidden="true">
+      <path d="M8 50 V30 H40 V12 H96" fill="none" stroke="#141414" stroke-width="6"/>
+      <path d="M94 2 L112 12 L94 22 Z" fill="#141414"/>
+    </svg>
+    <h1>CLEARWAY</h1>
+    <p class="hint">Tap an arrow — it slides the way it points. Clear the whole board.</p>
+    <p id="streak" class="streak"></p>
+    <button id="play-btn">Play · <span id="play-level">1</span></button>
+    <button id="daily-btn" class="ghost">Daily puzzle</button>
+    <div class="row">
+      <button id="levels-btn" class="ghost small">Chapters</button>
+      <button id="album-btn" class="ghost small">Album</button>
+    </div>
+    <button id="mute" class="ghost small">🔊 Sound</button>
+  </div>
+
+  <!-- Список глав -->
+  <div id="chapters" class="screen hidden">
+    <h2>Chapters</h2>
+    <div id="chapter-list" class="scroll"></div>
+    <button id="chapters-back" class="ghost small">Back</button>
+  </div>
+
+  <!-- Уровни одной главы -->
+  <div id="levels" class="screen hidden">
+    <h2 id="chapter-title">Chapter 1</h2>
+    <div id="level-grid" class="scroll"></div>
+    <button id="levels-back" class="ghost small">Chapters</button>
+  </div>
+
+  <!-- Альбом собранных силуэтов -->
+  <div id="album" class="screen hidden">
+    <h2>Album</h2>
+    <p class="hint" id="album-count"></p>
+    <div id="album-grid" class="scroll"></div>
+    <button id="album-back" class="ghost small">Back</button>
+  </div>
+
+  <!-- Уровень дня -->
+  <div id="daily" class="screen hidden">
+    <h2>Daily puzzle</h2>
+    <p id="daily-streak" class="streak"></p>
+    <div id="calendar"></div>
+    <p class="hint" id="daily-text"></p>
+    <button id="daily-play">Play</button>
+    <button id="daily-back" class="ghost small">Back</button>
+  </div>
+
+  <!-- Награда: новая картинка в альбоме -->
+  <div id="reward" class="screen hidden">
+    <p class="hint" id="reward-caption">New picture in your album!</p>
+    <canvas id="reward-canvas"></canvas>
+    <h2 id="reward-name"></h2>
+    <div id="reward-stars" class="stars small-stars"></div>
+    <button id="reward-next">Next</button>
+  </div>
+
+  <div id="win" class="screen hidden">
+    <h2 class="good">Clear!</h2>
+    <div id="win-stars" class="stars">★★★</div>
+    <p class="hint" id="win-text"></p>
+    <button id="next-btn">Next</button>
+    <button id="win-menu" class="ghost small">Menu</button>
+  </div>
+
+  <div id="lose" class="screen hidden">
+    <h2 class="bad" id="lose-title">Out of hearts</h2>
+    <p class="hint" id="lose-text"></p>
+    <button id="retry-btn">Try again</button>
+    <button id="lose-menu" class="ghost small">Menu</button>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/rng.js"></script>
+  <script src="js/shapes.js"></script>
+  <script src="js/chapters.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/level.js"></script>
+  <script src="js/board.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
