@@ -447,7 +447,7 @@ class Game {
     ctx.globalCompositeOperation = 'source-over';
 
     // Всплывающие «+1»
-    ctx.font = '700 17px system-ui, -apple-system, sans-serif';
+    ctx.font = "700 17px Nunito, system-ui, -apple-system, sans-serif";
     ctx.textAlign = 'center';
     for (const f of this.floaters) {
       ctx.globalAlpha = Math.min(1, f.life * 1.5);

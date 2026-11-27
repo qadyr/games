@@ -52,7 +52,7 @@ const FX = {
 };
 
 function drawBackground(ctx, w, h) {
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#fbf3e6'; // тот же кремовый фон, что у Ringout
   ctx.fillRect(0, 0, w, h);
 }
 

@@ -1,0 +1,48 @@
+/* Общая база для главной и всех игр: шрифт и единые размеры.
+   Подключается ПЕРЕД стилями игры; цвета и оформление — у каждой игры свои.
+
+   Шрифт Nunito (SIL Open Font License, бесплатный), лежит в проекте —
+   интернет не нужен. Только латиница: все тексты на английском. */
+
+@font-face {
+  font-family: 'Nunito';
+  src: url('fonts/nunito-latin.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font: 'Nunito', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Фон светлых игр (Clearway, Ringout) */
+  --paper: #fbf3e6;
+
+  /* Размеры текста */
+  --fs-title: clamp(36px, 11vw, 60px); /* название игры в меню */
+  --fs-h2: 30px;       /* заголовки экранов: Clear!, Levels… */
+  --fs-text: 16px;     /* обычный текст и пояснения */
+  --fs-label: 18px;    /* «Level 12» в верхней панели */
+  --fs-caption: 12px;  /* подписи: par, moves */
+  --fs-toast: 15px;    /* всплывающие подсказки */
+
+  /* Кнопки */
+  --fs-btn: 18px;
+  --btn-pad: 14px 40px;
+  --btn-min: 200px;
+  --btn-radius: 14px;
+  --fs-btn-small: 15px;
+  --btn-pad-small: 10px 20px;
+  --round: 56px;       /* круглые кнопки внизу: ↶ ↺ */
+  --icon: 40px;        /* кнопка «‹» в верхней панели */
+
+  /* Ссылка «← Games» */
+  --fs-home: 15px;
+}
+
+html,
+body,
+button,
+input {
+  font-family: var(--font);
+}
