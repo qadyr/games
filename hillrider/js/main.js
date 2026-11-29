@@ -30,6 +30,8 @@ let raceTime = 0;
 let crashTimer = 0;
 let started = false; // поехал ли игрок (до этого время не идёт)
 let acc = 0; // накопленное время для шагов физики
+const CHECK = 100; // чекпоинт каждые 100 м
+let checkpoint = 5; // откуда продолжать после падения
 
 // ---------- Управление ----------
 const input = { gas: false, brake: false };
@@ -106,6 +108,7 @@ function startLevel(n, keepTrack) {
   if (!keepTrack) seed = (Math.random() * 2 ** 31) | 0; // новая трасса при каждом заходе
   track = makeTrack(level, seed);
   bike = new Bike(5, track);
+  checkpoint = 5;
   raceTime = 0;
   started = false;
   state = 'play';
@@ -118,9 +121,23 @@ function startLevel(n, keepTrack) {
   }
 }
 
-// После падения — та же трасса заново
+// Кнопка ↺ и клавиша R — та же трасса с самого начала
 function restart() {
   startLevel(level, true);
+}
+
+// После падения — с последнего чекпоинта; время заезда идёт дальше
+function respawn() {
+  bike = new Bike(checkpoint, track);
+  state = 'play';
+  Camera.follow(bike, innerWidth, innerHeight, 0, true);
+}
+
+// Чекпоинты: каждые CHECK метров, но не у самого финиша
+function checkpointsOf(t) {
+  const list = [];
+  for (let x = CHECK; x < t.finishX - 30; x += CHECK) list.push(x);
+  return list;
 }
 
 function nextLevel() {
@@ -167,12 +184,23 @@ function update(dt) {
     }
     if (started && state === 'play') raceTime += dt;
 
+    // Проехал чекпоинт — запомнить
+    if (state === 'play') {
+      for (const x of checkpointsOf(track)) {
+        if (x > checkpoint && bike.seat.x >= x) {
+          checkpoint = x;
+          Sound.checkpoint();
+          toast('Checkpoint', 1000);
+        }
+      }
+    }
+
     if (state === 'play' && bike.crashed) crash();
     else if (state === 'play' && bike.seat.x >= track.finishX) finish();
 
     if (state === 'crashed') {
       crashTimer -= dt;
-      if (crashTimer <= 0) restart();
+      if (crashTimer <= 0) respawn();
     }
   }
   const p = clamp((bike.seat.x - 5) / (track.finishX - 5), 0, 1);
@@ -263,7 +291,7 @@ function frame(t) {
   last = t;
   update(dt);
   if (bike) Camera.follow(bike, innerWidth, innerHeight, dt);
-  if (track) drawWorld(ctx, innerWidth, innerHeight, track, bike);
+  if (track) drawWorld(ctx, innerWidth, innerHeight, track, bike, checkpointsOf(track), checkpoint);
   requestAnimationFrame(frame);
 }
 

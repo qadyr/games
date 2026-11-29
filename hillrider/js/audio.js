@@ -58,6 +58,11 @@ const Sound = {
     osc.stop(t + dur + 0.02);
   },
 
+  checkpoint() {
+    this.tone(784, 0.12, { type: 'triangle', vol: 0.1 });
+    this.tone(1047, 0.18, { type: 'triangle', vol: 0.1, delay: 0.08 });
+  },
+
   crash() {
     this.tone(180, 0.35, { type: 'square', to: 50, vol: 0.08 });
   },

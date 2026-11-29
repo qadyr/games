@@ -20,9 +20,9 @@
 const BIKE = {
   gravity: 13,
   wheelR: 0.34,
-  wheelbase: 1.3,
-  motor: 16, // крутящий момент заднего колеса
-  maxSpin: 52, // предельная скорость вращения колеса (≈ 18 м/с)
+  wheelbase: 1.4,
+  motor: 18, // крутящий момент заднего колеса
+  maxSpin: 60, // предельная скорость вращения колеса (≈ 20 м/с)
   brake: 140, // насколько быстро тормоз гасит вращение колёс
   reverse: 14, // предел заднего хода (обороты колеса)
   grip: 1.3, // сцепление шин с землёй
@@ -31,13 +31,14 @@ const BIKE = {
   riderK: 520, // как крепко гонщик держит позу
   riderC: 14,
   lean: 14, // насколько быстро срабатывает поворот после нажатия
-  leanTwist: 18, // как резко газ/тормоз крутят мотоцикл в воздухе
-  oneWheel: 0.22, // на одном колесе — эта доля (держать «свечку»)
-  oneWheelMax: 1.6, // и вращение на одном колесе медленнее (рад/с)
-  maxTwist: 4.5, // предел скорости вращения от газа/тормоза (рад/с)
-  airRamp: 0.2, // за столько секунд полёта вращение набирает полную силу
+  leanTwist: 14, // как резко газ крутит мотоцикл в воздухе (нос вверх)
+  brakeTwist: 30, // как резко тормоз крутит в воздухе (нос вниз) — сильнее и сразу
+  oneWheel: 0.32, // на одном колесе — эта доля (держать «свечку»)
+  oneWheelMax: 2.2, // и вращение на одном колесе медленнее (рад/с)
+  maxTwist: 6, // предел скорости вращения от газа/тормоза (рад/с)
+  airRamp: 0.45, // за столько секунд полёта вращение от газа набирает полную силу
   airDamp: 7, // в воздухе без кнопок вращение затухает — легче поймать угол
-  wheelie: 0.45, // насколько газ поднимает переднее колесо
+  wheelie: 0.3, // насколько газ поднимает переднее колесо
 };
 
 const RW = 0;
@@ -49,15 +50,24 @@ class Bike {
   // x — где поставить заднее колесо, track — чтобы поставить на землю
   constructor(x, track) {
     const r = BIKE.wheelR;
-    const y = track.groundY(x) - r - 0.02;
-    const pt = (dx, dy, m, rad) => ({
-      x: x + dx, y: y + dy, vx: 0, vy: 0, px: 0, py: 0, m, r: rad,
-    });
+    // Встать по наклону земли под колёсами (важно для чекпоинтов на склонах)
+    const wb = BIKE.wheelbase;
+    const ang = Math.atan2(track.groundY(x + wb) - track.groundY(x), wb);
+    const cos = Math.cos(ang), sin = Math.sin(ang);
+    const nx = sin, ny = -cos; // «вверх» от склона
+    const y = track.groundY(x);
+    const pt = (dx, dy, m, rad) => {
+      const up = -dy + r + 0.03; // высота над землёй
+      return {
+        x: x + dx * cos + nx * up, y: y + dx * sin + ny * up,
+        vx: 0, vy: 0, px: 0, py: 0, m, r: rad,
+      };
+    };
     this.p = [
       pt(0, 0, 1, r),
       pt(BIKE.wheelbase, 0, 1, r),
-      pt(0.6, -0.62, 2.4, 0.22),
-      pt(0.72, -1.35, 1.2, 0.2),
+      pt(0.65, -0.56, 2.4, 0.22),
+      pt(0.78, -1.28, 1.1, 0.17),
     ];
     const [rw, fw, s, hd] = this.p;
     const len = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -200,13 +210,16 @@ class Bike {
     // В полёте сила нарастает постепенно: мелкий подскок на кочке почти
     // не крутит мотоцикл, а на настоящем прыжке управление полное.
     this.airTime = wheelsDown ? 0 : this.airTime + dt;
-    const air = clamp(this.airTime / BIKE.airRamp, 0.15, 1);
+    // Плавный набор — только для газа: тормоз (нос вниз) нужен сразу,
+    // им спасаются от переворота назад.
+    const air = this.lean > 0 ? 1 : clamp(this.airTime / BIKE.airRamp, 0.15, 1);
     const k = wheelsDown === 2 ? 0 : wheelsDown === 1 ? BIKE.oneWheel : air;
+    const power = this.lean > 0 ? BIKE.brakeTwist : BIKE.leanTwist;
     // На одном колесе кнопка крутит только в сторону, которая возвращает
     // второе колесо на землю (иначе газ сам опрокидывал бы мотоцикл назад).
     const helps = wheelsDown !== 1 || (this.contact[RW] ? this.lean > 0 : this.lean < 0);
     if (this.lean !== 0 && k > 0 && helps) {
-      this.twist(this.lean * BIKE.leanTwist * k, dt, wheelsDown ? BIKE.oneWheelMax : BIKE.maxTwist);
+      this.twist(this.lean * power * k, dt, wheelsDown ? BIKE.oneWheelMax : BIKE.maxTwist);
     } else if (wheelsDown === 0 && want === 0 && alive) {
       // Отпустил кнопку в полёте — мотоцикл быстро перестаёт крутиться
       this.twist(-this.angVel() * BIKE.airDamp, dt);
@@ -245,10 +258,8 @@ class Bike {
       }
       const sh = track.collide(P[SEAT], P[SEAT].r);
       if (sh) seatHit = sh;
-      // Голова (и шея) коснулись земли — падение
+      // Голова коснулась земли — падение
       if (track.collide(P[HEAD], P[HEAD].r)) this.crashed = true;
-      const nx = (P[SEAT].x + P[HEAD].x) / 2, ny = (P[SEAT].y + P[HEAD].y) / 2;
-      if (alive && ny > track.groundY(nx) - 0.12) this.crashed = true;
     }
 
     // Скорость из сдвига

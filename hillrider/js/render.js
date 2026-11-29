@@ -38,7 +38,7 @@ const Camera = {
   },
 };
 
-function drawWorld(ctx, w, h, track, bike) {
+function drawWorld(ctx, w, h, track, bike, checks = [], reached = 0) {
   const s = Camera.scale;
   ctx.fillStyle = COLORS.sky;
   ctx.fillRect(0, 0, w, h);
@@ -73,7 +73,7 @@ function drawWorld(ctx, w, h, track, bike) {
   ctx.font = '700 0.42px Nunito, sans-serif';
   ctx.textAlign = 'center';
   for (let m = Math.ceil(left / 50) * 50; m < right; m += 50) {
-    if (m <= 0 || m >= track.finishX - 10) continue;
+    if (m <= 0 || m >= track.finishX - 10 || checks.includes(m)) continue;
     const gy = track.groundY(m);
     ctx.fillRect(m - 0.04, gy - 1.1, 0.08, 1.1);
     ctx.fillText(`${m} m`, m, gy - 1.25);
@@ -106,6 +106,9 @@ function drawWorld(ctx, w, h, track, bike) {
   ctx.stroke();
 
   drawFlag(ctx, 3, track.groundY(3), false);
+  for (const x of checks) {
+    if (x > left - 2 && x < right + 2) drawCheck(ctx, x, track.groundY(x), x <= reached);
+  }
   drawFlag(ctx, track.finishX, track.groundY(track.finishX), true);
 
   drawBike(ctx, bike);
@@ -137,6 +140,24 @@ function drawFlag(ctx, x, gy, finish) {
     ctx.lineTo(fx, fy + fh);
     ctx.fill();
   }
+}
+
+// Чекпоинт: столбик с флажком и цифрой; пройденный — зелёный
+function drawCheck(ctx, x, gy, done) {
+  ctx.strokeStyle = COLORS.ink;
+  ctx.lineWidth = 0.06;
+  ctx.beginPath();
+  ctx.moveTo(x, gy);
+  ctx.lineTo(x, gy - 1.9);
+  ctx.stroke();
+  ctx.fillStyle = done ? COLORS.grass : COLORS.helmet;
+  ctx.beginPath();
+  ctx.moveTo(x + 0.03, gy - 1.9);
+  ctx.lineTo(x + 0.8, gy - 1.65);
+  ctx.lineTo(x + 0.03, gy - 1.4);
+  ctx.fill();
+  ctx.fillStyle = COLORS.marker;
+  ctx.fillText(`${x} m`, x, gy - 2.05);
 }
 
 function line(ctx, a, b, width, color) {
