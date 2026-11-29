@@ -25,9 +25,11 @@ const BIKE = {
   suspC: 16, // гашение подвески
   riderK: 520, // как крепко гонщик держит позу
   riderC: 14,
-  lean: 9, // насколько быстро гонщик наклоняется
-  leanTwist: 8, // поворот мотоцикла от наклона (в основном в воздухе)
-  maxTwist: 4, // предел скорости вращения от наклона
+  lean: 14, // насколько быстро гонщик наклоняется
+  leanTwist: 26, // как резко наклон крутит мотоцикл в воздухе
+  groundTwist: 0.3, // на земле — эта доля (иначе слишком легко встать на дыбы)
+  maxTwist: 5.5, // предел скорости вращения от наклона (рад/с)
+  airDamp: 7, // в воздухе без наклона вращение затухает — легче поймать угол
   wheelie: 0.45, // насколько газ поднимает переднее колесо
 };
 
@@ -97,9 +99,8 @@ class Bike {
     return Math.hypot(s.vx, s.vy);
   }
 
-  // Повернуть всю конструкцию: alpha — угловое ускорение (+ значит нос вниз).
-  // Скорость вращения от этого не растёт выше limit.
-  twist(alpha, dt, limit) {
+  // Скорость вращения всей конструкции (+ значит нос вниз)
+  angVel() {
     const c = this.center();
     let L = 0, I = 0;
     for (const p of this.p) {
@@ -107,7 +108,14 @@ class Bike {
       L += p.m * (rx * p.vy - ry * p.vx);
       I += p.m * (rx * rx + ry * ry);
     }
-    const w = L / I; // нынешняя скорость вращения
+    return L / I;
+  }
+
+  // Повернуть всю конструкцию: alpha — угловое ускорение (+ значит нос вниз).
+  // Скорость вращения от этого не растёт выше limit.
+  twist(alpha, dt, limit) {
+    const c = this.center();
+    const w = this.angVel();
     let dw = alpha * dt;
     if (limit) {
       if (dw > 0) dw = Math.max(0, Math.min(dw, limit - w));
@@ -117,7 +125,6 @@ class Bike {
       p.vx -= dw * (p.y - c.y);
       p.vy += dw * (p.x - c.x);
     }
-    return I;
   }
 
   // Один шаг физики. input: { gas, brake, back, fwd }
@@ -170,8 +177,11 @@ class Bike {
 
     // Наклон чуть поворачивает мотоцикл (в воздухе это главный способ выровняться)
     if (this.lean !== 0) {
-      const k = this.onGround ? 0.7 : 1;
+      const k = this.onGround ? BIKE.groundTwist : 1;
       this.twist(this.lean * BIKE.leanTwist * k, dt, BIKE.maxTwist);
+    } else if (!this.onGround && alive) {
+      // Отпустил кнопку в полёте — мотоцикл быстро перестаёт крутиться
+      this.twist(-this.angVel() * BIKE.airDamp, dt);
     }
 
     // Движение

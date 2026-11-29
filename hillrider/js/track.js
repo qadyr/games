@@ -108,54 +108,88 @@ function makeTrack(level, seed) {
   };
   const bell = (t) => (1 - Math.cos(TAU * t)) / 2; // плавный бугор 0 → 1 → 0
   const ease = (t) => (1 - Math.cos(Math.PI * t)) / 2; // плавный переход 0 → 1
+  const peak = (t) => 1 - Math.abs(2 * t - 1); // острый бугор: прямые склоны и угол наверху
+  // Обрыв вниз: этим точкам можно быть круче maxDown
+  const drop = (H) => {
+    const from = h.length;
+    shape(STEP, (t) => -H * t);
+    for (let i = from; i < h.length; i++) cliff.add(i);
+  };
 
   // Участки трассы. w — вес (насколько часто встречается) при данной сложности.
   const parts = [
     {
-      w: 2,
-      make() { // волна холмов
+      w: 1.6,
+      make() { // холмы: то плавные, то острые
         const n = 1 + Math.floor(R(1, 3 + 2 * d));
         for (let k = 0; k < n; k++) {
           const amp = R(0.5, 1.2 + 3 * d) * (rnd() < 0.7 ? 1 : -0.6);
-          const len = Math.max(R(12 - 5 * d, 18 - 5 * d), (Math.PI * Math.abs(amp)) / maxUp * 1.1);
-          shape(len, (t) => amp * bell(t));
+          if (rnd() < 0.5) {
+            const len = Math.max(R(10 - 4 * d, 16 - 5 * d), (Math.PI * Math.abs(amp)) / maxUp * 1.1);
+            shape(len, (t) => amp * bell(t));
+          } else {
+            const len = Math.max(R(6, 12 - 3 * d), ((2 * Math.abs(amp)) / maxUp) * 1.1);
+            shape(len, (t) => amp * peak(t));
+          }
         }
       },
     },
     {
-      w: 1.5,
-      make() { // долгий подъём
-        const H = R(1.5, 3 + 7 * d);
-        shape(Math.max(R(8, 14), (Math.PI * H) / (2 * maxUp) * 1.1), (t) => H * ease(t));
+      w: 2,
+      make() { // ломаный участок: прямые отрезки с резкими переломами
+        const n = 3 + Math.floor(R(0, 3 + 3 * d));
+        for (let k = 0; k < n; k++) {
+          const k2 = R(0.25, 0.9);
+          const slope = rnd() < 0.5 ? maxUp * k2 : -maxDown * k2;
+          const len = R(2.5, 7 - 2 * d);
+          shape(len, (t) => slope * len * t);
+        }
       },
     },
     {
-      w: 1.5,
-      make() { // спуск (может быть круче подъёма)
+      w: 1.3,
+      make() { // долгий подъём: плавный или прямой
         const H = R(1.5, 3 + 7 * d);
-        shape(Math.max(R(5, 10), (Math.PI * H) / (2 * maxDown)), (t) => -H * ease(t));
+        if (rnd() < 0.5) shape(Math.max(R(8, 14), (Math.PI * H) / (2 * maxUp) * 1.1), (t) => H * ease(t));
+        else shape(Math.max(R(6, 12), (H / maxUp) * 1.05), (t) => H * t);
       },
     },
     {
-      w: d > 0.1 ? 1 + d : 0,
+      w: 1.3,
+      make() { // спуск: плавный или прямой
+        const H = R(1.5, 3 + 7 * d);
+        if (rnd() < 0.5) shape(Math.max(R(5, 10), (Math.PI * H) / (2 * maxDown)), (t) => -H * ease(t));
+        else shape(Math.max(R(4, 9), H / maxDown), (t) => -H * t);
+      },
+    },
+    {
+      w: d > 0.1 ? 1 + d : 0.3,
       make() { // кочки
         const n = 3 + Math.floor(R(0, 3 + 5 * d));
         for (let k = 0; k < n; k++) {
           const a = R(0.12, 0.25 + 0.3 * d);
-          shape(R(1.6, 2.8), (t) => a * bell(t));
+          shape(R(1.6, 2.8), (t) => a * (rnd() < 0.5 ? bell(t) : peak(t)));
         }
       },
     },
     {
-      w: d > 0.05 ? 1.2 : 0.4,
-      make() { // трамплин: подъём, кромка, обрыв и пологий спуск для приземления
+      w: d > 0.05 ? 1.2 : 0.5,
+      make() { // трамплин: прямой подъём, острая кромка, обрыв и спуск для приземления
         const r = R(0.6, 1 + 1.2 * d);
-        shape(r / (maxUp * R(0.7, 0.95)), (t) => r * t);
-        const drop = r + R(0.3, 0.6 + 1.6 * d);
-        const from = h.length;
-        shape(R(0.5, 1), (t) => -drop * t * 0.6);
-        for (let i = from; i < h.length; i++) cliff.add(i);
-        shape(R(6, 10), (t) => -drop * 0.4 * ease(t));
+        shape(r / (maxUp * R(0.75, 1)), (t) => r * t);
+        const H = r + R(0.3, 0.6 + 1.6 * d);
+        drop(H * 0.6);
+        shape(R(6, 10), (t) => -H * 0.4 * ease(t));
+      },
+    },
+    {
+      w: d > 0.15 ? 0.9 : 0,
+      make() { // ступеньки вниз (ниже радиуса колеса — переезжаются)
+        const n = 3 + Math.floor(R(0, 3));
+        for (let k = 0; k < n; k++) {
+          flat(R(1.5, 3.5));
+          drop(R(0.2, 0.3 + 0.3 * d));
+        }
       },
     },
     {
@@ -169,7 +203,7 @@ function makeTrack(level, seed) {
       },
     },
     {
-      w: 0.7,
+      w: 0.6,
       make() { // ровный отдых
         flat(R(3, 8 - 4 * d));
       },
@@ -192,8 +226,23 @@ function makeTrack(level, seed) {
   const finishX = h.length * STEP + 4;
   flat(40);
 
+  // Мелкая неровность по всей трассе (кроме старта и финиша), чтобы
+  // даже ровные места не были идеальными. Случайные высоты каждые ~2 м,
+  // между ними — плавный переход.
+  const bumpAmp = 0.05 + 0.1 * d;
+  const knots = [];
+  for (let k = 0; k * 4 <= h.length + 4; k++) knots.push(R(-bumpAmp, bumpAmp));
+  const startN = Math.round(14 / STEP);
+  const endN = Math.round(finishX / STEP);
+  for (let i = startN; i < endN; i++) {
+    const f = i / 4;
+    const k = Math.floor(f);
+    const fade = Math.min(1, (i - startN) / 10, (endN - i) / 10);
+    h[i] += lerp(knots[k], knots[k + 1], ease(f - k)) * fade;
+  }
+
   // Страховка проходимости: ни один шаг вверх не круче maxUp,
-  // вниз — не круче maxDown (кроме обрывов за трамплинами)
+  // вниз — не круче maxDown (кроме обрывов)
   let shift = 0;
   for (let i = 1; i < h.length; i++) {
     h[i] += shift;
@@ -205,9 +254,14 @@ function makeTrack(level, seed) {
     shift += fix;
   }
 
-  // Сгладить острые углы (дно ям, переломы склонов), чтобы колёса не цеплялись
-  for (let pass = 0; pass < 3; pass++) {
-    for (let i = 1; i < h.length - 1; i++) h[i] = (h[i - 1] + 2 * h[i] + h[i + 1]) / 4;
+  // Скруглить только вогнутые углы (дно ям, переход спуска в подъём):
+  // там переднее колесо втыкалось бы как в стену. Выпуклые углы —
+  // гребни и кромки трамплинов — остаются острыми: они подбрасывают.
+  for (let pass = 0; pass < 6; pass++) {
+    for (let i = 1; i < h.length - 1; i++) {
+      const c = (h[i - 1] + h[i + 1]) / 2 - h[i];
+      if (c > 0) h[i] += c * 0.5;
+    }
   }
 
   return new Track(h, finishX);
