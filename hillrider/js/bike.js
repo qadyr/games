@@ -4,8 +4,12 @@
 //   заднее колесо, переднее колесо, седло (рама + тело гонщика), голова.
 // Колёса соединены жёсткой связью (база не меняется).
 // Седло держится на колёсах мягкими пружинами — это подвеска.
-// Голова жёстко стоит над седлом и пружинами тянется к колёсам:
-// наклон меняет длину этих пружин, и гонщик сдвигает вес вперёд или назад.
+// Голова жёстко стоит над седлом и пружинами тянется к колёсам.
+//
+// Управление — две кнопки, как в Hill Climb Racing:
+//   газ — разгон; если хоть одно колесо в воздухе, ещё и задирает нос;
+//   тормоз — торможение; если хоть одно колесо в воздухе, опускает нос.
+//   Стоя на месте, тормоз даёт задний ход.
 //
 // Колёса — круги, которые катятся по трассе: у них есть скорость вращения,
 // а трение с землёй превращает вращение в движение (и наоборот).
@@ -20,16 +24,19 @@ const BIKE = {
   motor: 16, // крутящий момент заднего колеса
   maxSpin: 52, // предельная скорость вращения колеса (≈ 18 м/с)
   brake: 140, // насколько быстро тормоз гасит вращение колёс
+  reverse: 14, // предел заднего хода (обороты колеса)
   grip: 1.3, // сцепление шин с землёй
   suspK: 380, // жёсткость подвески
   suspC: 16, // гашение подвески
   riderK: 520, // как крепко гонщик держит позу
   riderC: 14,
-  lean: 14, // насколько быстро гонщик наклоняется
-  leanTwist: 26, // как резко наклон крутит мотоцикл в воздухе
-  groundTwist: 0.3, // на земле — эта доля (иначе слишком легко встать на дыбы)
-  maxTwist: 5.5, // предел скорости вращения от наклона (рад/с)
-  airDamp: 7, // в воздухе без наклона вращение затухает — легче поймать угол
+  lean: 14, // насколько быстро срабатывает поворот после нажатия
+  leanTwist: 18, // как резко газ/тормоз крутят мотоцикл в воздухе
+  oneWheel: 0.22, // на одном колесе — эта доля (держать «свечку»)
+  oneWheelMax: 1.6, // и вращение на одном колесе медленнее (рад/с)
+  maxTwist: 4.5, // предел скорости вращения от газа/тормоза (рад/с)
+  airRamp: 0.2, // за столько секунд полёта вращение набирает полную силу
+  airDamp: 7, // в воздухе без кнопок вращение затухает — легче поймать угол
   wheelie: 0.45, // насколько газ поднимает переднее колесо
 };
 
@@ -75,6 +82,7 @@ class Bike {
     this.crashed = false;
     this.contact = [null, null]; // касание колёс с землёй на последнем шаге
     this.onGround = false;
+    this.airTime = 0; // сколько секунд оба колеса в воздухе
     this.throttle = 0; // для звука мотора
   }
 
@@ -127,18 +135,19 @@ class Bike {
     }
   }
 
-  // Один шаг физики. input: { gas, brake, back, fwd }
+  // Один шаг физики. input: { gas, brake }
   step(dt, input, track) {
     const P = this.p;
     const alive = !this.crashed;
     const gas = alive && input.gas;
     const brake = alive && input.brake;
 
-    // Наклон гонщика плавно идёт к нажатой стороне
-    const want = alive ? (input.fwd ? 1 : 0) - (input.back ? 1 : 0) : 0;
+    // Куда крутить мотоцикл: газ — нос вверх (-1), тормоз — нос вниз (+1).
+    // Гонщик чуть отклоняется в ту же сторону — это видно на рисунке.
+    const want = gas ? -1 : brake ? 1 : 0;
     this.lean += clamp(want - this.lean, -BIKE.lean * dt, BIKE.lean * dt);
-    this.springs[2][2] = this.baseHR * (1 + 0.12 * this.lean);
-    this.springs[3][2] = this.baseHF * (1 - 0.15 * this.lean);
+    this.springs[2][2] = this.baseHR * (1 + 0.06 * this.lean);
+    this.springs[3][2] = this.baseHF * (1 - 0.08 * this.lean);
 
     // Силы: тяжесть и пружины
     for (const p of P) {
@@ -165,9 +174,19 @@ class Bike {
       this.spin[0] += (torque / I) * dt;
       if (this.contact[0]) this.twist(-torque * BIKE.wheelie / 2.5, dt);
     }
-    if (brake) {
-      // Задний тормоз сильнее переднего, иначе мотоцикл легко встаёт на нос
+    // Почти стоим и жмём тормоз — задний ход (чтобы выбраться назад из ямы)
+    const along = P[SEAT].vx * (P[FW].x - P[RW].x) + P[SEAT].vy * (P[FW].y - P[RW].y);
+    const reversing = brake && this.contact[RW] && along < 1 && this.spin[0] < 1;
+    if (reversing) {
+      const free = Math.max(0, 1 + this.spin[0] / BIKE.reverse);
+      const I = P[RW].m * BIKE.wheelR * BIKE.wheelR;
+      this.spin[0] -= ((BIKE.motor * 0.5 * free) / I) * dt;
+    } else if (brake) {
+      // Тормозит только колесо на земле: в воздухе тормоз лишь опускает нос,
+      // и после приземления скорость не потеряна.
+      // Задний тормоз сильнее переднего, иначе мотоцикл легко встаёт на нос.
       for (let i = 0; i < 2; i++) {
+        if (!this.contact[i]) continue;
         const s = this.spin[i];
         const k = i === RW ? 1 : 0.4;
         this.spin[i] -= Math.sign(s) * Math.min(Math.abs(s), BIKE.brake * k * dt);
@@ -175,11 +194,20 @@ class Bike {
     }
     for (let i = 0; i < 2; i++) this.spin[i] *= 1 - 0.15 * dt;
 
-    // Наклон чуть поворачивает мотоцикл (в воздухе это главный способ выровняться)
-    if (this.lean !== 0) {
-      const k = this.onGround ? BIKE.groundTwist : 1;
-      this.twist(this.lean * BIKE.leanTwist * k, dt, BIKE.maxTwist);
-    } else if (!this.onGround && alive) {
+    // Газ/тормоз крутят мотоцикл, если хоть одно колесо оторвалось от земли.
+    // На двух колёсах — нет: там они просто разгоняют и тормозят.
+    const wheelsDown = (this.contact[0] ? 1 : 0) + (this.contact[1] ? 1 : 0);
+    // В полёте сила нарастает постепенно: мелкий подскок на кочке почти
+    // не крутит мотоцикл, а на настоящем прыжке управление полное.
+    this.airTime = wheelsDown ? 0 : this.airTime + dt;
+    const air = clamp(this.airTime / BIKE.airRamp, 0.15, 1);
+    const k = wheelsDown === 2 ? 0 : wheelsDown === 1 ? BIKE.oneWheel : air;
+    // На одном колесе кнопка крутит только в сторону, которая возвращает
+    // второе колесо на землю (иначе газ сам опрокидывал бы мотоцикл назад).
+    const helps = wheelsDown !== 1 || (this.contact[RW] ? this.lean > 0 : this.lean < 0);
+    if (this.lean !== 0 && k > 0 && helps) {
+      this.twist(this.lean * BIKE.leanTwist * k, dt, wheelsDown ? BIKE.oneWheelMax : BIKE.maxTwist);
+    } else if (wheelsDown === 0 && want === 0 && alive) {
       // Отпустил кнопку в полёте — мотоцикл быстро перестаёт крутиться
       this.twist(-this.angVel() * BIKE.airDamp, dt);
     }

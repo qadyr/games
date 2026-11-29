@@ -23,16 +23,10 @@
     <button id="restart-btn" class="icon" aria-label="Restart">↺</button>
   </div>
 
-  <!-- Экранные кнопки (на телефоне): слева наклон, справа тормоз и газ -->
+  <!-- Экранные кнопки (на телефоне): тормоз слева, газ справа -->
   <div id="pads" class="hidden">
-    <div class="side">
-      <div class="pad" data-act="back"><span>↶</span><small>lean</small></div>
-      <div class="pad" data-act="fwd"><span>↷</span><small>lean</small></div>
-    </div>
-    <div class="side">
-      <div class="pad" data-act="brake"><span>■</span><small>brake</small></div>
-      <div class="pad gas" data-act="gas"><span>▲</span><small>gas</small></div>
-    </div>
+    <div class="pad" data-act="brake"><span>■</span><small>brake</small></div>
+    <div class="pad gas" data-act="gas"><span>▲</span><small>gas</small></div>
   </div>
 
   <div id="toast" class="hidden"></div>
@@ -47,7 +41,7 @@
       <circle cx="60" cy="8" r="5" fill="#f5b942"/>
     </svg>
     <h1>HILLRIDER</h1>
-    <p class="hint">Ride over the hills to the finish flag. Lean to keep your balance — don't land on your head.</p>
+    <p class="hint">Ride over the hills to the finish flag. In the air, gas tilts the bike back and brake tilts it forward — don't land on your head.</p>
     <button id="play-btn">Play · <span id="play-level">1</span></button>
     <button id="levels-btn" class="ghost">Levels</button>
     <button id="mute" class="ghost small">🔊 Sound</button>

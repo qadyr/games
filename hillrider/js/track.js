@@ -123,9 +123,10 @@ function makeTrack(level, seed) {
       make() { // холмы: то плавные, то острые
         const n = 1 + Math.floor(R(1, 3 + 2 * d));
         for (let k = 0; k < n; k++) {
-          const amp = R(0.5, 1.2 + 3 * d) * (rnd() < 0.7 ? 1 : -0.6);
-          if (rnd() < 0.5) {
-            const len = Math.max(R(10 - 4 * d, 16 - 5 * d), (Math.PI * Math.abs(amp)) / maxUp * 1.1);
+          const amp = R(0.4, 0.8 + 3.4 * d) * (rnd() < 0.7 ? 1 : -0.6);
+          // Острые холмы — реже на первых уровнях (с гребня легко взлететь)
+          if (rnd() > Math.min(0.5, 0.1 + d)) {
+            const len = Math.max(R(14 - 8 * d, 20 - 9 * d), (Math.PI * Math.abs(amp)) / maxUp * 1.1);
             shape(len, (t) => amp * bell(t));
           } else {
             const len = Math.max(R(6, 12 - 3 * d), ((2 * Math.abs(amp)) / maxUp) * 1.1);
@@ -173,7 +174,7 @@ function makeTrack(level, seed) {
       },
     },
     {
-      w: d > 0.05 ? 1.2 : 0.5,
+      w: d > 0.05 ? 1.2 : 0, // на 1–2 уровнях трамплинов нет
       make() { // трамплин: прямой подъём, острая кромка, обрыв и спуск для приземления
         const r = R(0.6, 1 + 1.2 * d);
         shape(r / (maxUp * R(0.75, 1)), (t) => r * t);

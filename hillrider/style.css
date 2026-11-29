@@ -5,7 +5,7 @@
   --line: #ead9c2;
   --accent: #f5b942;
   --grass: #6fa253;
-  --pad: 76px; /* экранные кнопки */
+  --pad: 92px; /* экранные кнопки */
 }
 
 * {
@@ -91,17 +91,11 @@ html, body {
   bottom: 0;
   display: none;
   justify-content: space-between;
-  padding: 0 16px calc(env(safe-area-inset-bottom) + 16px);
+  padding: 0 20px calc(env(safe-area-inset-bottom) + 20px);
   pointer-events: none;
   transition: opacity 0.25s;
 }
 body.touch #pads { display: flex; }
-
-.side {
-  display: flex;
-  gap: 12px;
-  pointer-events: auto;
-}
 
 .pad {
   width: var(--pad);
@@ -116,9 +110,10 @@ body.touch #pads { display: flex; }
   box-shadow: 0 2px 10px rgba(80, 50, 10, 0.1);
   color: var(--ink);
   transition: transform 0.06s, background 0.06s;
+  pointer-events: auto;
 }
 .pad span {
-  font-size: 26px;
+  font-size: 30px;
   line-height: 1;
 }
 .pad small {

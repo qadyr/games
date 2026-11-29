@@ -32,15 +32,13 @@ let started = false; // поехал ли игрок (до этого время
 let acc = 0; // накопленное время для шагов физики
 
 // ---------- Управление ----------
-const input = { gas: false, brake: false, back: false, fwd: false };
+const input = { gas: false, brake: false };
 const keys = new Set();
 const pointers = new Map(); // палец → координаты
 
 const KEYMAP = {
-  ArrowUp: 'gas', KeyW: 'gas',
-  ArrowDown: 'brake', KeyS: 'brake',
-  ArrowLeft: 'back', KeyA: 'back',
-  ArrowRight: 'fwd', KeyD: 'fwd',
+  ArrowUp: 'gas', KeyW: 'gas', ArrowRight: 'gas', KeyD: 'gas',
+  ArrowDown: 'brake', KeyS: 'brake', ArrowLeft: 'brake', KeyA: 'brake',
 };
 
 const padEls = [...document.querySelectorAll('.pad')];
@@ -116,7 +114,7 @@ function startLevel(n, keepTrack) {
   show(ui.top, ui.pads);
   Camera.follow(bike, innerWidth, innerHeight, 0, true);
   if (level === 1 && !keepTrack) {
-    toast(touchUI() ? 'Right: gas & brake · Left: lean' : '↑ gas · ↓ brake · ← → lean', 3500);
+    toast('In the air: gas tilts back, brake tilts forward. Let go of gas to stop spinning!', 4500);
   }
 }
 
@@ -161,7 +159,7 @@ function update(dt) {
   if (!bike) return;
   if (state === 'play' || state === 'crashed') {
     const inp = state === 'play' ? input : {};
-    if (state === 'play' && (input.gas || input.brake || input.back || input.fwd)) started = true;
+    if (state === 'play' && (input.gas || input.brake)) started = true;
     acc += dt;
     while (acc >= DT) {
       bike.step(DT, inp, track);
