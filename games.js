@@ -2,6 +2,12 @@
 // Порядок в списке = порядок карточек на странице.
 const GAMES = [
   {
+    id: 'hillrider',
+    title: 'Hillrider',
+    text: 'Ride a bike over the hills to the finish. Lean to keep your balance.',
+    tag: 'Arcade',
+  },
+  {
     id: 'ringout',
     title: 'Ringout',
     text: 'Turn the rings to unhook them. Clear the board in as few moves as you can.',

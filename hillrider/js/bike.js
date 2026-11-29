@@ -1,0 +1,251 @@
+// Физика мотоцикла.
+//
+// Мотоцикл — четыре точки с массой:
+//   заднее колесо, переднее колесо, седло (рама + тело гонщика), голова.
+// Колёса соединены жёсткой связью (база не меняется).
+// Седло держится на колёсах мягкими пружинами — это подвеска.
+// Голова жёстко стоит над седлом и пружинами тянется к колёсам:
+// наклон меняет длину этих пружин, и гонщик сдвигает вес вперёд или назад.
+//
+// Колёса — круги, которые катятся по трассе: у них есть скорость вращения,
+// а трение с землёй превращает вращение в движение (и наоборот).
+// Голова коснулась земли — падение.
+//
+// Единицы: метры и секунды. Ось y смотрит вниз, как на экране.
+
+const BIKE = {
+  gravity: 13,
+  wheelR: 0.34,
+  wheelbase: 1.3,
+  motor: 16, // крутящий момент заднего колеса
+  maxSpin: 52, // предельная скорость вращения колеса (≈ 18 м/с)
+  brake: 140, // насколько быстро тормоз гасит вращение колёс
+  grip: 1.3, // сцепление шин с землёй
+  suspK: 380, // жёсткость подвески
+  suspC: 16, // гашение подвески
+  riderK: 520, // как крепко гонщик держит позу
+  riderC: 14,
+  lean: 9, // насколько быстро гонщик наклоняется
+  leanTwist: 8, // поворот мотоцикла от наклона (в основном в воздухе)
+  maxTwist: 4, // предел скорости вращения от наклона
+  wheelie: 0.45, // насколько газ поднимает переднее колесо
+};
+
+const RW = 0;
+const FW = 1;
+const SEAT = 2;
+const HEAD = 3;
+
+class Bike {
+  // x — где поставить заднее колесо, track — чтобы поставить на землю
+  constructor(x, track) {
+    const r = BIKE.wheelR;
+    const y = track.groundY(x) - r - 0.02;
+    const pt = (dx, dy, m, rad) => ({
+      x: x + dx, y: y + dy, vx: 0, vy: 0, px: 0, py: 0, m, r: rad,
+    });
+    this.p = [
+      pt(0, 0, 1, r),
+      pt(BIKE.wheelbase, 0, 1, r),
+      pt(0.6, -0.62, 2.4, 0.22),
+      pt(0.72, -1.35, 1.2, 0.2),
+    ];
+    const [rw, fw, s, hd] = this.p;
+    const len = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    // Жёсткие связи: [a, b, длина]
+    this.rods = [
+      [RW, FW, len(rw, fw)],
+      [SEAT, HEAD, len(s, hd)],
+    ];
+    // Пружины: [a, b, длина, жёсткость, гашение]
+    this.springs = [
+      [SEAT, RW, len(s, rw), BIKE.suspK, BIKE.suspC],
+      [SEAT, FW, len(s, fw), BIKE.suspK, BIKE.suspC],
+      [HEAD, RW, len(hd, rw), BIKE.riderK, BIKE.riderC],
+      [HEAD, FW, len(hd, fw), BIKE.riderK, BIKE.riderC],
+    ];
+    this.baseHR = len(hd, rw);
+    this.baseHF = len(hd, fw);
+
+    this.spin = [0, 0]; // скорость вращения колёс (рад/с), + значит катится вперёд
+    this.angle = [0, 0]; // угол колёс — только для рисования спиц
+    this.lean = 0; // -1 назад … +1 вперёд
+    this.crashed = false;
+    this.contact = [null, null]; // касание колёс с землёй на последнем шаге
+    this.onGround = false;
+    this.throttle = 0; // для звука мотора
+  }
+
+  get rear() { return this.p[RW]; }
+  get front() { return this.p[FW]; }
+  get seat() { return this.p[SEAT]; }
+  get head() { return this.p[HEAD]; }
+
+  // Центр масс
+  center() {
+    let m = 0, x = 0, y = 0;
+    for (const p of this.p) {
+      m += p.m;
+      x += p.x * p.m;
+      y += p.y * p.m;
+    }
+    return { x: x / m, y: y / m, m };
+  }
+
+  speed() {
+    const s = this.seat;
+    return Math.hypot(s.vx, s.vy);
+  }
+
+  // Повернуть всю конструкцию: alpha — угловое ускорение (+ значит нос вниз).
+  // Скорость вращения от этого не растёт выше limit.
+  twist(alpha, dt, limit) {
+    const c = this.center();
+    let L = 0, I = 0;
+    for (const p of this.p) {
+      const rx = p.x - c.x, ry = p.y - c.y;
+      L += p.m * (rx * p.vy - ry * p.vx);
+      I += p.m * (rx * rx + ry * ry);
+    }
+    const w = L / I; // нынешняя скорость вращения
+    let dw = alpha * dt;
+    if (limit) {
+      if (dw > 0) dw = Math.max(0, Math.min(dw, limit - w));
+      else dw = Math.min(0, Math.max(dw, -limit - w));
+    }
+    for (const p of this.p) {
+      p.vx -= dw * (p.y - c.y);
+      p.vy += dw * (p.x - c.x);
+    }
+    return I;
+  }
+
+  // Один шаг физики. input: { gas, brake, back, fwd }
+  step(dt, input, track) {
+    const P = this.p;
+    const alive = !this.crashed;
+    const gas = alive && input.gas;
+    const brake = alive && input.brake;
+
+    // Наклон гонщика плавно идёт к нажатой стороне
+    const want = alive ? (input.fwd ? 1 : 0) - (input.back ? 1 : 0) : 0;
+    this.lean += clamp(want - this.lean, -BIKE.lean * dt, BIKE.lean * dt);
+    this.springs[2][2] = this.baseHR * (1 + 0.12 * this.lean);
+    this.springs[3][2] = this.baseHF * (1 - 0.15 * this.lean);
+
+    // Силы: тяжесть и пружины
+    for (const p of P) {
+      p.fx = 0;
+      p.fy = BIKE.gravity * p.m;
+    }
+    for (const [ai, bi, L0, k, c] of this.springs) {
+      const a = P[ai], b = P[bi];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const L = Math.hypot(dx, dy) || 1e-6;
+      const nx = dx / L, ny = dy / L;
+      const rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      const f = k * (L - L0) + c * rel;
+      a.fx += f * nx; a.fy += f * ny;
+      b.fx -= f * nx; b.fy -= f * ny;
+    }
+
+    // Мотор крутит заднее колесо; в ответ рама стремится задрать нос
+    this.throttle = gas ? 1 : 0;
+    if (gas) {
+      const free = Math.max(0, 1 - this.spin[0] / BIKE.maxSpin);
+      const torque = BIKE.motor * free;
+      const I = P[RW].m * BIKE.wheelR * BIKE.wheelR;
+      this.spin[0] += (torque / I) * dt;
+      if (this.contact[0]) this.twist(-torque * BIKE.wheelie / 2.5, dt);
+    }
+    if (brake) {
+      // Задний тормоз сильнее переднего, иначе мотоцикл легко встаёт на нос
+      for (let i = 0; i < 2; i++) {
+        const s = this.spin[i];
+        const k = i === RW ? 1 : 0.4;
+        this.spin[i] -= Math.sign(s) * Math.min(Math.abs(s), BIKE.brake * k * dt);
+      }
+    }
+    for (let i = 0; i < 2; i++) this.spin[i] *= 1 - 0.15 * dt;
+
+    // Наклон чуть поворачивает мотоцикл (в воздухе это главный способ выровняться)
+    if (this.lean !== 0) {
+      const k = this.onGround ? 0.7 : 1;
+      this.twist(this.lean * BIKE.leanTwist * k, dt, BIKE.maxTwist);
+    }
+
+    // Движение
+    for (const p of P) {
+      p.vx += (p.fx / p.m) * dt;
+      p.vy += (p.fy / p.m) * dt;
+      p.vx *= 1 - 0.02 * dt;
+      p.px = p.x;
+      p.py = p.y;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+
+    // Жёсткие связи и земля (несколько проходов, чтобы всё сошлось)
+    this.contact = [null, null];
+    let seatHit = null;
+    for (let it = 0; it < 4; it++) {
+      for (const [ai, bi, L0] of this.rods) {
+        const a = P[ai], b = P[bi];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const L = Math.hypot(dx, dy) || 1e-6;
+        const wa = 1 / a.m, wb = 1 / b.m;
+        const k = (L - L0) / L / (wa + wb);
+        a.x += dx * k * wa; a.y += dy * k * wa;
+        b.x -= dx * k * wb; b.y -= dy * k * wb;
+      }
+      for (let i = 0; i < 2; i++) {
+        const hit = track.collide(P[i], P[i].r);
+        if (hit) {
+          const c = this.contact[i];
+          this.contact[i] = c ? { nx: hit.nx, ny: hit.ny, depth: c.depth + hit.depth } : hit;
+        }
+      }
+      const sh = track.collide(P[SEAT], P[SEAT].r);
+      if (sh) seatHit = sh;
+      // Голова (и шея) коснулись земли — падение
+      if (track.collide(P[HEAD], P[HEAD].r)) this.crashed = true;
+      const nx = (P[SEAT].x + P[HEAD].x) / 2, ny = (P[SEAT].y + P[HEAD].y) / 2;
+      if (alive && ny > track.groundY(nx) - 0.12) this.crashed = true;
+    }
+
+    // Скорость из сдвига
+    for (const p of P) {
+      p.vx = (p.x - p.px) / dt;
+      p.vy = (p.y - p.py) / dt;
+    }
+
+    // Трение шин: катиться без проскальзывания, но не сильнее сцепления
+    this.onGround = false;
+    for (let i = 0; i < 2; i++) {
+      const c = this.contact[i];
+      const p = P[i];
+      if (c) {
+        this.onGround = true;
+        const tx = -c.ny, ty = c.nx; // вдоль земли, «вперёд»
+        const r = p.r;
+        const slip = p.vx * tx + p.vy * ty - this.spin[i] * r;
+        const I = p.m * r * r;
+        let j = -slip / (1 / p.m + (r * r) / I);
+        const jmax = BIKE.grip * p.m * (c.depth / dt + BIKE.gravity * dt * 0.5);
+        j = clamp(j, -jmax, jmax);
+        p.vx += (j / p.m) * tx;
+        p.vy += (j / p.m) * ty;
+        this.spin[i] -= (j * r) / I;
+      }
+      this.angle[i] += this.spin[i] * dt;
+    }
+    // Рама проезжается по земле с трением
+    if (seatHit) {
+      const s = P[SEAT];
+      const tx = -seatHit.ny, ty = seatHit.nx;
+      const vt = s.vx * tx + s.vy * ty;
+      s.vx -= vt * tx * 0.3;
+      s.vy -= vt * ty * 0.3;
+    }
+  }
+}
