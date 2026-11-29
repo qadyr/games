@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf3e6">
+  <title>Blockfall</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Верхняя панель: меню, счёт, рекорд -->
+  <div id="top" class="bar hidden">
+    <button id="menu-btn" class="icon" aria-label="Menu">‹</button>
+    <div id="score-box"><b id="score">0</b></div>
+    <div id="best-box"><b id="best">0</b><small>best</small></div>
+  </div>
+
+  <div id="menu" class="screen">
+    <a class="home" href="../">← Games</a>
+    <svg class="logo" viewBox="0 0 96 64" aria-hidden="true">
+      <rect x="4"  y="34" width="26" height="26" rx="5" fill="#3b6fe0"/>
+      <rect x="35" y="34" width="26" height="26" rx="5" fill="#3b6fe0"/>
+      <rect x="35" y="3"  width="26" height="26" rx="5" fill="#f2c040"/>
+      <rect x="66" y="34" width="26" height="26" rx="5" fill="#e8505b"/>
+    </svg>
+    <h1>BLOCKFALL</h1>
+    <p class="hint">Drag the blocks onto the board. Fill a row or a column to clear it. The game ends when nothing fits.</p>
+    <button id="play-btn">Play</button>
+    <button id="new-btn" class="ghost">New game</button>
+    <button id="mute" class="ghost small">🔊 Sound</button>
+  </div>
+
+  <div id="over" class="screen hidden">
+    <h2>No room left</h2>
+    <div id="final">0</div>
+    <p class="hint" id="over-text"></p>
+    <button id="again-btn">Play again</button>
+    <button id="over-menu" class="ghost small">Menu</button>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
