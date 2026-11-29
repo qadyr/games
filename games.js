@@ -10,7 +10,7 @@ const GAMES = [
   {
     id: 'hillrider',
     title: 'Hillrider',
-    text: 'Ride a bike over the hills to the finish. Lean to keep your balance.',
+    text: 'Ride a bike over the hills to the finish. Just don\'t land on your head.',
     tag: 'Arcade',
   },
   {
