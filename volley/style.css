@@ -1,0 +1,201 @@
+:root {
+  --bg: var(--paper);
+  --ink: #2a2118;
+  --muted: #8a7b6a;
+  --line: #ead9c2;
+  --accent: #ff4757;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  display: block;
+}
+
+.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Верхняя панель ---------- */
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  transition: opacity 0.25s;
+}
+
+#top {
+  top: 0;
+  padding-top: calc(env(safe-area-inset-top) + 10px);
+}
+
+#score-box {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#score {
+  display: block;
+  font-size: 34px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.12s;
+}
+#score.bump { transform: scale(1.15); }
+
+#best-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 40px;
+  line-height: 1.2;
+}
+#best-box b {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+#best-box small {
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* ---------- Экраны ---------- */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 24px);
+  text-align: center;
+  background: rgba(251, 243, 230, 0.95);
+  transition: opacity 0.25s;
+}
+
+#menu { background: var(--bg); }
+
+.logo {
+  width: 96px;
+  height: 64px;
+}
+
+h1 {
+  font-size: var(--fs-title);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  margin-right: -0.12em;
+}
+
+h2 {
+  font-size: var(--fs-h2);
+  font-weight: 800;
+}
+
+#final {
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  max-width: 300px;
+  font-size: var(--fs-text);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.hint b { color: var(--accent); }
+
+/* Ссылка «← Games» в левом верхнем углу меню */
+.home {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 14px);
+  left: 14px;
+  padding: 8px 12px;
+  font-size: var(--fs-home);
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+}
+.home:hover { color: var(--ink); }
+
+/* ---------- Кнопки ---------- */
+button {
+  font: inherit;
+  font-size: var(--fs-btn);
+  font-weight: 700;
+  padding: var(--btn-pad);
+  min-width: var(--btn-min);
+  border-radius: var(--btn-radius);
+  border: 2px solid var(--ink);
+  color: #ffffff;
+  background: var(--ink);
+  cursor: pointer;
+}
+
+button.ghost {
+  color: var(--ink);
+  background: transparent;
+}
+
+button.small {
+  font-size: var(--fs-btn-small);
+  padding: var(--btn-pad-small);
+  min-width: 0;
+  border-width: 1.5px;
+}
+
+button.icon {
+  min-width: var(--icon);
+  width: var(--icon);
+  height: var(--icon);
+  padding: 0;
+  font-size: 28px;
+  line-height: 1;
+  color: var(--ink);
+  border: none;
+  background: transparent;
+}
+
+button:active { transform: scale(0.95); }
+
+.gone { display: none; }
+
+/* ---------- Нижняя панель (Faster / Recall) ---------- */
+#bottom {
+  bottom: 0;
+  justify-content: center;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
+}
+#bottom button { background: var(--bg); }
+#bottom button.on { color: #ffffff; background: var(--ink); }

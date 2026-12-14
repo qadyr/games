@@ -2,6 +2,12 @@
 // Порядок в списке = порядок карточек на странице.
 const GAMES = [
   {
+    id: 'volley',
+    title: 'Volley',
+    text: 'Aim, fire a volley of balls and break the blocks before they reach the bottom.',
+    tag: 'Arcade',
+  },
+  {
     id: 'blockfall',
     title: 'Blockfall',
     text: 'Drop blocks on the board, fill rows and columns to clear them. Play for the best score.',
